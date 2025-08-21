@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SadBelanja - Platform Jual Beli Aman</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .modal {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        #downloadModal {
+            backdrop-filter: blur(5px);
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen">
+    <!-- Authentication Modal (Default Shown) -->
+    <div id="authModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 w-full max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-gray-800">Masuk ke SadBelanja</h2>
+                <button onclick="closeAuthModal()" class="text-gray-500 hover:text-gray-700">
+                    ✕
+                </button>
+            </div>
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label class="block text-gray-700 mb-2">Email</label>
+                    <input type="email" id="loginEmail" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-gray-700 mb-2">Password</label>
+                    <input type="password" id="loginPassword" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition">Masuk</button>
+            </form>
+            <div class="mt-4 text-center">
+                <a href="#" onclick="showRegisterForm()" class="text-blue-600 hover:underline">Buat akun baru</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App (Hidden until authenticated) -->
+    <div id="appContainer" class="hidden">
+        <!-- Navbar -->
+        <nav class="bg-blue-600 text-white shadow-lg">
+            <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+                <div class="flex items-center space-x-2">
+                    <img src="https://placehold.co/40x40" alt="Logo SadBelanja" class="rounded-full">
+                    <span class="font-bold text-xl">SadBelanja</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <input type="text" id="searchInput" placeholder="Cari produk..." class="px-4 py-2 rounded-full text-gray-800 focus:outline-none">
+                    </div>
+                    <button onclick="showSellModal()" class="bg-green-500 hover:bg-green-600 px-4 py-2 rounded-full flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+                        </svg>
+                        Jual
+                    </button>
+                    <div id="userMenu" class="relative">
+                        <button onclick="toggleUserMenu()" class="flex items-center space-x-2 cursor-pointer">
+                            <span id="usernameDisplay">Akun</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                            </svg>
+                        </button>
+                        <div id="menuDropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50">
+                            <a href="#" class="block px-4 py-2 text-gray-800 hover:bg-blue-50" onclick="showDownloadModal()">Download Data</a>
+                            <a href="#" class="block px-4 py-2 text-gray-800 hover:bg-blue-50">Pengaturan</a>
+                            <a href="#" class="block px-4 py-2 text-red-600 hover:bg-red-50" onclick="logout()">Keluar</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Hero Section -->
+        <section class="container mx-auto px-4 py-12">
+            <div class="text-center">
+                <h1 class="text-5xl font-bold text-gray-800 mb-4">Selamat Datang di <span class="text-blue-600">SadBelanja</span></h1>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto mb-8">Platform jual beli online terlengkap di Indonesia dengan keamanan terbaik</p>
+                <div class="flex justify-center space-x-4">
+                    <button onclick="showSellModal()" class="bg-green-500 text-white px-6 py-3 rounded-full font-semibold hover:bg-green-600 transition">Mulai Jual Barang</button>
+                    <button onclick="scrollToProducts()" class="bg-blue-100 text-blue-600 px-6 py-3 rounded-full font-semibold hover:bg-blue-200 transition">Lihat Produk</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Products Section -->
+        <section id="productsSection" class="container mx-auto px-4 py-12">
+            <h2 class="text-3xl font-bold text-center text-gray-800 mb-8">Produk Terbaru</h2>
+            <div id="productContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                <!-- Products will be loaded here -->
+            </div>
+        </section>
+
+        <!-- Sell Modal -->
+        <div id="sellModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+            <div class="bg-white rounded-xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold text-gray-800">Jual Barang Anda</h2>
+                    <button onclick="closeSellModal()" class="text-gray-500 hover:text-gray-700">
+                        ✕
+                    </button>
+                </div>
+                <form id="productForm" class="space-y-4">
+                    <div>
+                        <label class="block text-gray-700 mb-2">Foto Barang (Maksimal 5)</label>
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-4">
+                            <input type="file" id="productImages" class="hidden" multiple accept="image/*">
+                            <div id="imagePreview" class="grid grid-cols-2 md:grid-cols-3 gap-2 mb-4"></div>
+                            <button type="button" onclick="document.getElementById('productImages').click()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition">
+                                Tambah Foto
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-2">Nama Barang</label>
+                        <input type="text" id="productName" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-2">Deskripsi</label>
+                        <textarea id="productDescription" rows="3" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-2">Harga (Rp)</label>
+                        <input type="number" id="productPrice" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-2">Kategori</label>
+                        <select id="productCategory" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option value="">Pilih Kategori</option>
+                            <option value="elektronik">Elektronik</option>
+                            <option value="fashion">Fashion</option>
+                            <option value="rumah-tangga">Rumah Tangga</option>
+                            <option value="hobi">Hobi & Koleksi</option>
+                        </select>
+                    </div>
+                    <div class="flex justify-end space-x-3">
+                        <button type="button" onclick="closeSellModal()" class="px-4 py-2 border rounded-lg hover:bg-gray-100 transition">
+                            Batal
+                        </button>
+                        <button type="submit" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition">
+                            Publikasikan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Download Modal -->
+        <div id="downloadModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+            <div class="bg-white rounded-xl p-6 w-full max-w-md">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold text-gray-800">Download Data</h2>
+                    <button onclick="closeDownloadModal()" class="text-gray-500 hover:text-gray-700">
+                        ✕
+                    </button>
+                </div>
+                <p class="mb-4">Pilih format untuk mendownload data produk Anda:</p>
+                <div class="space-y-3">
+                    <button onclick="downloadData('csv')" class="w-full bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-lg flex items-center justify-between transition">
+                        <span>CSV (Excel)</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                    </button>
+                    <button onclick="downloadData('json')" class="w-full bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-lg flex items-center justify-between transition">
+                        <span>JSON</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Application State
+        const state = {
+            currentUser: null,
+            products: [
+                {
+                    id: 1,
+                    name: "Smartphone Flagship 2023",
+                    description: "Smartphone terbaru dengan kamera canggih dan performa tinggi",
+                    price: 8999000,
+                    category: "elektronik",
+                    images: ["https://placehold.co/400x300?text=Smartphone"]
+                },
+                {
+                    id: 2,
+                    name: "Jam Tangan Premium",
+                    description: "Jam tangan kulit dengan desain elegan",
+                    price: 1250000,
+                    category: "fashion",
+                    images: ["https://placehold.co/400x300?text=Jam+Tangan"]
+                },
+                {
+                    id: 3,
+                    name: "Tas Backpack Travel",
+                    description: "Tas traveling dengan banyak kompartemen",
+                    price: 450000,
+                    category: "fashion",
+                    images: ["https://placehold.co/400x300?text=Tas+Travel"]
+                },
+                {
+                    id: 4,
+                    name: "Speaker Bluetooth JBL",
+                    description: "Speaker portable dengan kualitas suara jernih",
+                    price: 750000,
+                    category: "elektronik",
+                    images: ["https://placehold.co/400x300?text=Speaker+JBL"]
+                }
+            ]
+        };
+
+        // DOM Elements
+        const authModal = document.getElementById('authModal');
+        const appContainer = document.getElementById('appContainer');
+        const productContainer = document.getElementById('productContainer');
+        const searchInput = document.getElementById('searchInput');
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if user is already logged in (demo purposes only)
+            const savedUser = localStorage.getItem('sadbelanja_user');
+            if (savedUser) {
+                state.currentUser = JSON.parse(savedUser);
+                initializeApp();
+            } else {
+                authModal.classList.remove('hidden');
+            }
+
+            // Render initial products
+            renderProducts(state.products);
+        });
+
+        // Auth Modal Functions
+        function closeAuthModal() {
+            authModal.classList.add('hidden');
+        }
+
+        function showRegisterForm() {
+            alert('Fitur pendaftaran akan ditambahkan pada versi berikutnya');
+        }
+
+        // Login Form Handler
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            // Simple validation for demo
+            if (email && password) {
+                // In a real app, you would verify credentials with a server
+                state.currentUser = {
+                    email: email,
+                    name: email.split('@')[0]
+                };
+                localStorage.setItem('sadbelanja_user', JSON.stringify(state.currentUser));
+                closeAuthModal();
+                initializeApp();
+            } else {
+                alert('Harap isi email dan password');
+            }
+        });
+
+        // Initialize App After Login
+        function initializeApp() {
+            document.getElementById('usernameDisplay').textContent = state.currentUser.name;
+            appContainer.classList.remove('hidden');
+        }
+
+        // Logout Function
+        function logout() {
+            localStorage.removeItem('sadbelanja_user');
+            state.currentUser = null;
+            appContainer.classList.add('hidden');
+            authModal.classList.remove('hidden');
+            document.getElementById('loginForm').reset();
+        }
+
+        // User Menu Toggle
+        function toggleUserMenu() {
+            const menu = document.getElementById('menuDropdown');
+            menu.classList.toggle('hidden');
+        }
+
+        // Product Rendering
+        function renderProducts(products) {
+            productContainer.innerHTML = '';
+            products.forEach(product => {
+                const productCard = document.createElement('div');
+                productCard.className = 'bg-white rounded-lg shadow-md overflow-hidden product-card transition';
+                productCard.innerHTML = `
+                    <img src="${product.images[0]}" alt="${product.name}" class="w-full h-48 object-cover">
+                    <div class="p-4">
+                        <h3 class="font-semibold text-lg mb-1">${product.name}</h3>
+                        <p class="text-gray-600 text-sm mb-2 truncate">${product.description}</p>
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-blue-600">Rp ${product.price.toLocaleString('id-ID')}</span>
+                            <button onclick="showProductDetail(${product.id})" class="bg-blue-100 text-blue-600 px-3 py-1 rounded-full text-sm hover:bg-blue-200 transition">
+                                Beli
+                            </button>
+                        </div>
+                    </div>
+                `;
+                productContainer.appendChild(productCard);
+            });
+        }
+
+        // Search Functionality
+        searchInput.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            if (searchTerm.length > 0) {
+                const filtered = state.products.filter(product => 
+                    product.name.toLowerCase().includes(searchTerm) || 
+                    product.description.toLowerCase().includes(searchTerm)
+                );
+                renderProducts(filtered);
+            } else {
+                renderProducts(state.products);
+            }
+        });
+
+        // Sell Modal Functions
+        function showSellModal() {
+            document.getElementById('sellModal').classList.remove('hidden');
+        }
+
+        function closeSellModal() {
+            document.getElementById('sellModal').classList.add('hidden');
+            document.getElementById('productForm').reset();
+            document.getElementById('imagePreview').innerHTML = '';
+        }
+
+        // Product Image Upload Preview
+        document.getElementById('productImages').addEventListener('change', function(e) {
+            const files = e.target.files;
+            const preview = document.getElementById('imagePreview');
+            preview.innerHTML = '';
+
+            // Limit to 5 images
+            if (files.length > 5) {
+                alert('Maksimal upload 5 gambar');
+                return;
+            }
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                if (!file.type.match('image.*')) continue;
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const imgContainer = document.createElement('div');
+                    imgContainer.className = 'relative';
+                    imgContainer.innerHTML = `
+                        <img src="${e.target.result}" class="w-full h-32 object-cover rounded">
+                        <button onclick="this.parentElement.remove()" class="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center">
+                            ×
+                        </button>
+                    `;
+                    preview.appendChild(imgContainer);
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Product Form Submission
+        document.getElementById('productForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('productName').value;
+            const description = document.getElementById('productDescription').value;
+            const price = parseInt(document.getElementById('productPrice').value);
+            const category = document.getElementById('productCategory').value;
+            const images = [];
+
+            // Get image previews (in a real app, you would upload these to a server)
+            const previews = document.getElementById('imagePreview').children;
+            for (let i = 0; i < previews.length; i++) {
+                images.push(previews[i].querySelector('img').src);
+            }
+
+            if (!name || !description || !price || !category || images.length === 0) {
+                alert('Harap lengkapi semua informasi produk');
+                return;
+            }
+
+            // Add new product
+            const newProduct = {
+                id: state.products.length + 1,
+                name,
+                description,
+                price,
+                category,
+                images
+            };
+
+            state.products.unshift(newProduct);
+            renderProducts(state.products);
+            closeSellModal();
+            alert('Produk berhasil dipublikasikan!');
+        });
+
+        // Product Detail (Buy)
+        function showProductDetail(id) {
+            const product = state.products.find(p => p.id === id);
+            if (product) {
+                alert(`Membeli:\n${product.name}\nRp ${product.price.toLocaleString('id-ID')}\n\nFitur checkout akan ditambahkan pada versi berikutnya`);
+            }
+        }
+
+        // Download Data Functions
+        function showDownloadModal() {
+            document.getElementById('downloadModal').classList.remove('hidden');
+            document.getElementById('menuDropdown').classList.add('hidden');
+        }
+
+        function closeDownloadModal() {
+            document.getElementById('downloadModal').classList.add('hidden');
+        }
+
+        function downloadData(format) {
+            // Filter products that belong to current user (in a real app)
+            const userProducts = state.products;
+            
+            let content, mimeType, fileName;
+            
+            if (format === 'csv') {
+                // Simple CSV conversion
+                let csv = 'Nama,Deskripsi,Harga,Kategori\n';
+                userProducts.forEach(p => {
+                    csv += `"${p.name}","${p.description}",${p.price},"${p.category}"\n`;
+                });
+                content = csv;
+                mimeType = 'text/csv';
+                fileName = 'produk-saya.csv';
+            } else {
+                // JSON format
+                content = JSON.stringify(userProducts, null, 2);
+                mimeType = 'application/json';
+                fileName = 'produk-saya.json';
+            }
+            
+            // Create download link
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            closeDownloadModal();
+        }
+
+        // Helper Functions
+        function scrollToProducts() {
+            document.getElementById('productsSection').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <!-- Previous head content remains exactly the same -->
+    <!-- ... -->
+</head>
+<body class="gradient-bg min-h-screen">
+    <!-- Previous authentication and main app structure remains exactly the same -->
+    <!-- ... -->
+
+    <!-- Only updated/added modal for checkout with payment and location -->
+    <div id="checkoutModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl p-6 w-full max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-gray-800">Lengkapi Pembelian</h2>
+                <button onclick="closeCheckoutModal()" class="text-gray-500 hover:text-gray-700">
+                    ✕
+                </button>
+            </div>
+            
+            <!-- Location Input Section -->
+            <div class="mb-6 p-4 border rounded-lg bg-blue-50">
+                <h3 class="font-semibold text-lg mb-3 text-blue-800 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" />
+                    </svg>
+                    Lokasi Pengiriman
+                </h3>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">Alamat Lengkap</label>
+                        <textarea id="deliveryAddress" rows="2" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-sm text-gray-600 mb-1">Kota/Kabupaten</label>
+                            <input type="text" id="deliveryCity" class="w-full px-3 py-2 border rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-600 mb-1">Kode Pos</label>
+                            <input type="text" id="deliveryPostal" class="w-full px-3 py-2 border rounded-lg">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Method Section -->
+            <div class="mb-6 p-4 border rounded-lg bg-green-50">
+                <h3 class="font-semibold text-lg mb-3 text-green-800 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z" />
+                        <path fill-rule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clip-rule="evenodd" />
+                    </svg>
+                    Metode Pembayaran
+                </h3>
+                
+                <div class="space-y-3">
+                    <!-- E-wallet options -->
+                    <div class="flex items-center p-2 border rounded-lg hover:bg-green-100 cursor-pointer payment-method" data-method="gopay">
+                        <img src="https://placehold.co/40x40?text=Gopay" alt="Logo Gopay" class="w-8 h-8 mr-3">
+                        <span class="font-medium">Gopay</span>
+                    </div>
+                    
+                    <div class="flex items-center p-2 border rounded-lg hover:bg-green-100 cursor-pointer payment-method" data-method="dana">
+                        <img src="https://placehold.co/40x40?text=DANA" alt="Logo Dana" class="w-8 h-8 mr-3">
+                        <span class="font-medium">DANA</span>
+                    </div>
+                    
+                    <div class="flex items-center p-2 border rounded-lg hover:bg-green-100 cursor-pointer payment-method" data-method="ovo">
+                        <img src="https://placehold.co/40x40?text=OVO" alt="Logo OVO" class="w-8 h-8 mr-3">
+                        <span class="font-medium">OVO</span>
+                    </div>
+                    
+                    <!-- Bank transfer options -->
+                    <div class="flex items-center p-2 border rounded-lg hover:bg-green-100 cursor-pointer payment-method" data-method="bca">
+                        <img src="https://placehold.co/40x40?text=BCA" alt="Logo BCA" class="w-8 h-8 mr-3">
+                        <span class="font-medium">Bank BCA</span>
+                    </div>
+                    
+                    <div class="flex items-center p-2 border rounded-lg hover:bg-green-100 cursor-pointer payment-method" data-method="mandiri">
+                        <img src="https://placehold.co/40x40?text=Mandiri" alt="Logo Mandiri" class="w-8 h-8 mr-3">
+                        <span class="font-medium">Bank Mandiri</span>
+                    </div>
+                    
+                    <!-- Other options -->
+                    <div class="flex items-center p-2 border rounded-lg hover:bg-green-100 cursor-pointer payment-method" data-method="shopeepay">
+                        <img src="https://placehold.co/40x40?text=SPay" alt="Logo Shopeepay" class="w-8 h-8 mr-3">
+                        <span class="font-medium">ShopeePay</span>
+                    </div>
+                    
+                    <div class="flex items-center p-2 border rounded-lg hover:bg-green-100 cursor-pointer payment-method" data-method="qris">
+                        <img src="https://placehold.co/40x40?text=QRIS" alt="Logo QRIS" class="w-8 h-8 mr-3">
+                        <span class="font-medium">QRIS</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Summary -->
+            <div class="border-t pt-4">
+                <h3 class="font-semibold text-lg mb-3">Ringkasan Pesanan</h3>
+                <div id="checkoutSummary" class="mb-3">
+                    <!-- Ordered product will appear here -->
+                </div>
+                <div class="flex justify-between font-semibold">
+                    <span>Total Pembayaran:</span>
+                    <span id="paymentAmount">Rp 0</span>
+                </div>
+            </div>
+
+            <button onclick="processPayment()" class="w-full bg-green-500 text-white py-3 rounded-lg font-semibold hover:bg-green-600 transition mt-4">
+                Lanjutkan Pembayaran
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ... Previous JavaScript code remains the same until the checkout functions ...
+
+        // Updated checkout functions
+        let selectedPaymentMethod = null;
+
+        function showProductDetail(id) {
+            const product = state.products.find(p => p.id === id);
+            if (product) {
+                state.selectedProduct = product;
+                
+                // Update checkout modal content
+                document.getElementById('checkoutSummary').innerHTML = `
+                    <div class="flex justify-between mb-2">
+                        <span>${product.name}</span>
+                        <span>Rp ${product.price.toLocaleString('id-ID')}</span>
+                    </div>
+                `;
+                document.getElementById('paymentAmount').textContent = `Rp ${product.price.toLocaleString('id-ID')}`;
+                
+                // Reset form
+                document.getElementById('deliveryAddress').value = '';
+                document.getElementById('deliveryCity').value = '';
+                document.getElementById('deliveryPostal').value = '';
+                selectedPaymentMethod = null;
+                document.querySelectorAll('.payment-method').forEach(el => {
+                    el.classList.remove('bg-green-100', 'border-green-400');
+                });
+                
+                // Show checkout modal
+                document.getElementById('checkoutModal').classList.remove('hidden');
+            }
+        }
+
+        // Payment method selection
+        document.addEventListener('click', function(e) {
+            if (e.target.closest('.payment-method')) {
+                const methodEl = e.target.closest('.payment-method');
+                selectedPaymentMethod = methodEl.dataset.method;
+                
+                // Update UI
+                document.querySelectorAll('.payment-method').forEach(el => {
+                    el.classList.remove('bg-green-100', 'border-green-400');
+                });
+                methodEl.classList.add('bg-green-100', 'border-green-400');
+            }
+        });
+
+        function closeCheckoutModal() {
+            document.getElementById('checkoutModal').classList.add('hidden');
+        }
+
+        function processPayment() {
+            const address = document.getElementById('deliveryAddress').value;
+            const city = document.getElementById('deliveryCity').value;
+            const postal = document.getElementById('deliveryPostal').value;
+            
+            if (!address || !city || !postal) {
+                alert('Harap lengkapi alamat pengiriman terlebih dahulu');
+                return;
+            }
+            
+            if (!selectedPaymentMethod) {
+                alert('Pilih metode pembayaran terlebih dahulu');
+                return;
+            }
+            
+            // In a real app, you would process the payment here
+            alert(
+                `Pembelian ${state.selectedProduct.name} seharga Rp ${state.selectedProduct.price.toLocaleString('id-ID')} berhasil!\n\n` +
+                `Metode Pembayaran: ${selectedPaymentMethod.toUpperCase()}\n` +
+                `Alamat Pengiriman: ${address}, ${city}, ${postal}`
+            );
+            
+            closeCheckoutModal();
+        }
+
+        // ... Rest of the previous JavaScript code remains the same ...
+    </script>
+</body>
+</html>
